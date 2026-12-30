@@ -10,7 +10,6 @@ variables or the OS keychain, and sample data is fictional.
 | Project | Stack | What it does |
 |---|---|---|
 | [rag-knowledge-assistant](ai-assistants/rag-knowledge-assistant) | Python, Ollama, Qdrant, FastAPI, Docker | Self-hosted RAG over a private knowledge base: chunking, hash-based re-indexing, similarity threshold, strict JSON answers, fallback model, request queue. *Demo / WIP* |
-| [job-agent](ai-assistants/job-agent) | Python, Playwright, Telegram, LLM | Collects AI vacancies from Ukrainian job boards, scores them against a CV with an LLM, writes cover letters, applies automatically, reports to Telegram. Ships with a fictional CV |
 
 ## Voice translation
 
