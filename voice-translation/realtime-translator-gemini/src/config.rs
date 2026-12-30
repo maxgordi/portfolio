@@ -81,7 +81,7 @@ impl Default for WindowSettings {
             mic: None,
             out: None,
             key: "alt_r".into(),
-            deeper: 3,
+            deeper: 0,
             echo: false,
             voice_level: 0,
             auto_duck: true,
@@ -146,6 +146,6 @@ mod tests {
         let s: WindowSettings = serde_json::from_str(r#"{"direction": "uk"}"#).unwrap();
         assert_eq!(s.direction, "uk");
         assert_eq!(s.key, "alt_r");
-        assert_eq!(s.deeper, 3);
+        assert_eq!(s.deeper, 0);
     }
 }

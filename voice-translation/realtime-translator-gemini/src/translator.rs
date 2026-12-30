@@ -4,6 +4,7 @@
 //! The microphone, the headphones and a warm Gemini session are ready
 //! before the key is pressed, so audio flows the moment it goes down.
 
+use std::collections::VecDeque;
 use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
 use std::sync::{Arc, Weak};
 use std::thread;
@@ -338,6 +339,25 @@ pub fn mix_summary(mix: &MixSettings) -> String {
     )
 }
 
+/// The last moments of the microphone before a press. Filled only between
+/// presses, so nothing already sent with one press is sent again with the next.
+#[derive(Default)]
+struct PreRoll(VecDeque<i16>);
+
+impl PreRoll {
+    const LIMIT: usize = (crate::audio::MIC_RATE as u128 * gemini::PRE_ROLL.as_millis() / 1000) as usize;
+
+    fn keep(&mut self, voice: &[i16]) {
+        self.0.extend(voice);
+        let extra = self.0.len().saturating_sub(Self::LIMIT);
+        self.0.drain(..extra);
+    }
+
+    fn take(&mut self) -> Vec<i16> {
+        self.0.drain(..).collect()
+    }
+}
+
 /// Runs on the microphone's worker for every 20 ms chunk, pressed or not
 /// (so a press starts with no stale audio inside the echo canceller or the
 /// pitch shifter).
@@ -349,6 +369,7 @@ fn mic_handler(
     mut echo: Option<EchoCanceller>,
 ) -> ChunkHandler {
     let mut shifter = PitchShifter::new(f32::from_bits(deeper_bits.load(Ordering::Relaxed)), crate::audio::MIC_RATE);
+    let mut before = PreRoll::default();
     Box::new(move |chunk: &mut [f32]| {
         level_bits.store(dsp::dbfs(chunk).to_bits(), Ordering::Relaxed);
         // The canceller first: it needs the microphone exactly as captured.
@@ -361,14 +382,31 @@ fn mic_handler(
         // press has ended (end_press takes the same lock).
         let state = press.lock();
         if state.on {
+            let early = before.take();
+            if !early.is_empty() {
+                interp.feed(&early);
+            }
             interp.feed(&voice);
+        } else {
+            before.keep(&voice);
         }
     })
 }
 
 #[cfg(test)]
 mod tests {
-    use super::repeats;
+    use super::{PreRoll, repeats};
+
+    #[test]
+    fn the_pre_roll_keeps_only_the_latest_and_is_sent_once() {
+        let mut before = PreRoll::default();
+        before.keep(&vec![1; PreRoll::LIMIT]);
+        before.keep(&[2; 320]);
+        let sent = before.take();
+        assert_eq!(sent.len(), PreRoll::LIMIT);
+        assert_eq!((sent[0], sent[sent.len() - 1]), (1, 2));
+        assert!(before.take().is_empty());
+    }
 
     #[test]
     fn finds_a_doubled_phrase() {

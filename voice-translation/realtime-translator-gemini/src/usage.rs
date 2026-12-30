@@ -27,7 +27,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::config;
 
-/// Gemini 3.5 Live Translate prices (ai.google.dev/gemini-api/docs/pricing):
+/// Gemini 4 Live Translate prices (ai.google.dev/gemini-api/docs/pricing):
 /// $3.50 per 1M audio tokens in, $21.00 per 1M audio tokens out.
 pub const PRICE_IN_PER_TOKEN: f64 = 3.50 / 1_000_000.0;
 pub const PRICE_OUT_PER_TOKEN: f64 = 21.00 / 1_000_000.0;

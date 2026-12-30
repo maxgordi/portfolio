@@ -1,4 +1,4 @@
-//! `--simulate in.wav [--to xx] [--deeper n] [--save out.wav]`: one press
+//! `--simulate in.wav [--to xx] [--deeper n] [--lead ms] [--save out.wav]`: one press
 //! made of a recording instead of the microphone — the same path to Gemini
 //! (voice lowered, 20 ms chunks in real time, release tail, report), with
 //! the translation's text printed and its voice optionally saved.
@@ -95,7 +95,9 @@ pub fn run(api_key: &str, args: &[String]) -> ExitCode {
 fn simulate(api_key: &str, args: &[String]) -> Result<()> {
     let input = args.first().context("нужен WAV-файл")?;
     let target = option(args, "--to").unwrap_or("en");
-    let deeper: f32 = option(args, "--deeper").unwrap_or("3").parse()?;
+    let deeper: f32 = option(args, "--deeper").unwrap_or("0").parse()?;
+    // What the microphone kept from before the press (quiet room sound here).
+    let lead: usize = option(args, "--lead").map_or(Ok(gemini::PRE_ROLL.as_millis() as usize), str::parse)?;
     let speech = read_wav(input)?;
 
     let recorder = Arc::new(Recorder::default());
@@ -109,6 +111,9 @@ fn simulate(api_key: &str, args: &[String]) -> Result<()> {
     let mut hush = Hush::new(1);
     interp.start_turn();
     let pressed = Instant::now();
+    if lead > 0 {
+        interp.feed(&hush.samples(lead * MIC_RATE as usize / 1000, 20.0));
+    }
     // Real time by the clock (sleeping 20 ms per chunk drifts behind: a 7 s
     // phrase took 9.4 s, which made every delay look longer).
     let chunk_time = Duration::from_millis(20);
