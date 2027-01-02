@@ -1,56 +1,42 @@
-# Projects
+# Maksym Hordiienko · AI / ML Engineer
 
-AI assistants, real-time voice translation, audio tools and automation.
-Each folder is self-contained, with its own README and a `.env.example` where configuration is needed.
-No credentials or personal data are stored in this repository: secrets are read from environment
-variables or the OS keychain, and sample data is fictional.
+I build systems that search private documents, translate live conversations and prepare audio for machine learning. My main tools are Python and Rust.
 
-## AI assistants
+## Selected projects
 
-| Project | Stack | What it does |
-|---|---|---|
-| [rag-knowledge-assistant](ai-assistants/rag-knowledge-assistant) | Python, Ollama, Qdrant, FastAPI, Docker | Self-hosted RAG over a private knowledge base: chunking, hash-based re-indexing, similarity threshold, strict JSON answers, fallback model, request queue. *Demo / WIP* |
+| Project | Engineering focus | Start with |
+| --- | --- | --- |
+| [Local RAG assistant](ai-assistants/rag-knowledge-assistant) | Answers cite local documents. A similarity threshold lets the API decline a question before calling the model. | [Retrieval and concurrency](ai-assistants/rag-knowledge-assistant/rag/assistant.py) · [Tests](ai-assistants/rag-knowledge-assistant/tests/test_rag.py) |
+| [PressVoice Live](voice-translation/realtime-translator-gemini) | Two-way translation on macOS. A short audio buffer preserves the start of a phrase when the speaker presses the hotkey late. | [Audio pipeline](voice-translation/realtime-translator-gemini/src/translator.rs) · [Latency measurement](voice-translation/realtime-translator-gemini/src/simulate.rs) |
+| [Voice Dataset Builder](audio-tools/voice-dataset-builder) | Turns raw singing takes into training clips. Combines signal quality, pitch and speaker similarity with a listening report for manual review. | [Speaker verification](audio-tools/voice-dataset-builder/voiceset/speaker.py) · [Clip export](audio-tools/voice-dataset-builder/voiceset/rvc.py) |
 
-## Voice translation
+## How the RAG assistant handles uncertainty
 
-| Project | Stack | What it does |
-|---|---|---|
-| [realtime-translator](voice-translation/realtime-translator) | Rust, egui, Core Audio, Soniox | Push-to-talk interpreter for video calls on macOS: you speak Ukrainian/Russian, the other side hears English through a virtual mic; their speech is translated back into your headphones |
-| [realtime-translator-gemini](voice-translation/realtime-translator-gemini) | Rust, Gemini Live | The same interpreter on the Gemini Live API (earlier version) |
-| [babellang](voice-translation/babellang) | Python, OpenAI, ElevenLabs, BlackHole | Two-way voice translation for calls with a web UI and live subtitles |
-| [pressvoice-dictation](voice-translation/pressvoice-dictation) | Python, Qt, OpenAI | Hold a key, speak, release: the text is typed where the cursor is. Windows, Linux, macOS installers |
-| [offline-translator](voice-translation/offline-translator) | Python, Whisper, Vosk, Piper | Speech translation fully offline on a Mac |
+The demo runs FastAPI, Qdrant and Ollama locally. A low retrieval score and a model failure need different responses.
 
-## Audio tools
+```mermaid
+flowchart TD
+    A[Question] --> B[Embed with Ollama]
+    B --> C[Search Qdrant]
+    C --> D{Relevant chunks?}
+    D -->|No| E[Return not_found]
+    D -->|Yes| F[Limit concurrency]
+    F --> G[Qwen 7B]
+    G -->|Valid response| H[Answer with sources]
+    G -->|Timeout or invalid output| I[Qwen 3B]
+    I -->|Valid response| H
+    I -->|Failure| J[Report model error]
+```
 
-| Project | Stack | What it does |
-|---|---|---|
-| [voxmatch](audio-tools/voxmatch) | Python, WORLD vocoder, DTW, Qt | Matches vocal doubles to a guide take in timing and pitch (like VocAlign / Melodyne) |
-| [voxmatch-lite](audio-tools/voxmatch-lite) | Python, Qt | Lighter version without resynthesis: picks the best phrases and builds a comp |
-| [vocal-sync](audio-tools/vocal-sync) | Python, DTW | Timing-only alignment of a vocal track to a guide, with a GUI and quality benchmarks |
-| [diction-fixer](audio-tools/diction-fixer) | Python, PyTorch, transformers | Finds and repairs swallowed consonants in AI vocal stems |
-| [voice-dataset-builder](audio-tools/voice-dataset-builder) | Python | Builds a balanced voice dataset for voice-model training from raw singing recordings |
-| [mix-assistant](audio-tools/mix-assistant) | Python, VST3, Claude skill | Measurement-driven vocal + acoustic guitar mixing for Cubase |
+[Run the local demo](ai-assistants/rag-knowledge-assistant/README.md) with the fictional company policies. Try a question about annual leave, then ask about a topic the documents do not cover.
 
-## Home automation
+## Audio and speech experiments
 
-| Project | Stack | What it does |
-|---|---|---|
-| [lg-tv-tools](home-automation/lg-tv-tools) | Python, Chrome extension, Bash | Send YouTube to an LG webOS TV, terminal remote, app cleanup, lossless Mac audio to the TV |
+| Project | What to look for |
+| --- | --- |
+| [VocalSync](audio-tools/vocal-sync) | Dynamic time warping aligns a vocal double to a guide. [Synthetic tests](audio-tools/vocal-sync/tests/test_alignment.py) compare the estimated timing map against a known warp. |
+| [PressVoice with Soniox](voice-translation/realtime-translator) | Rust implementation with separate streaming recognition, translation and speech synthesis stages. |
+| [BabelLang](voice-translation/babellang) | Python prototype that routes each side of a call through voice activity detection, transcription, translation and speech synthesis. |
+| [PressVoice Dictation](voice-translation/pressvoice-dictation) | A desktop hotkey captures speech and inserts the transcript into the focused application. |
 
-## Automation
-
-| Project | Stack | What it does |
-|---|---|---|
-| [tender-monitoring-system](automation/tender-monitoring-system) | Python | Monitors tender platforms for keywords, detects duplicates, sends Telegram notifications |
-| [wordpress-telegram-bot](automation/wordpress-telegram-bot) | Python, Telegram Bot API, WordPress REST API | Creates WordPress posts with images from a conversational Telegram interface |
-| [crypto-paradex-bot](automation/crypto-paradex-bot) | Node.js | StarkNet-based authentication and JWT handling for the Paradex API (testnet) |
-| [web-scrapers](automation/web-scrapers) | Python, Selenium | Documentation scraper that watches pages and saves their main content |
-| [content-extractor](automation/content-extractor) | Python, Selenium | Standalone script that extracts and logs the main content of documentation pages |
-| [powershell-tools](automation/powershell-tools) | PowerShell | SQL Server backup automation with compression, retention, logging and email alerts |
-
-## Running a project
-
-1. Open the project folder and read its README.
-2. Copy `.env.example` to `.env` (if present) and fill in your own values.
-3. Install dependencies and run as described in that README.
+[Reproduce the checks and explore the audio pipelines](ENGINEERING.md)

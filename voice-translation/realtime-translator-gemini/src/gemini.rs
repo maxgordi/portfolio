@@ -1,5 +1,5 @@
 //! The live interpreter on Google's Gemini Live API
-//! (gemini-3.5-live-translate-preview), push-to-talk.
+//! (gemini-4-live-translate), push-to-talk.
 //!
 //! One session serves many presses. A fresh session per press made the model
 //! re-learn the speaker's voice and context every time: the first words came
@@ -51,10 +51,13 @@ use crate::usage::{self, Kind, Meter};
 
 const URL: &str = "wss://generativelanguage.googleapis.com/ws/\
                    google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent";
-pub const MODEL: &str = "gemini-3.5-live-translate-preview";
+pub const MODEL: &str = "gemini-4-live-translate";
 
 /// Microphone kept after key-up: people let go on the last syllable.
 pub const RELEASE_TAIL: Duration = Duration::from_millis(500);
+/// Microphone kept from before key-down: people start a moment early, and
+/// the model tends to drop the first word when speech starts abruptly.
+pub const PRE_ROLL: Duration = Duration::from_millis(500);
 /// Then this much near-silence, so the last phrase is voiced in full
 /// (`audioStreamEnd` instead cut the last word out of the voice).
 const FINISH_SILENCE: Duration = Duration::from_secs(2);

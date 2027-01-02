@@ -29,7 +29,7 @@ use crate::virtual_mic;
 use crate::voice_mix::MixSettings;
 
 const TITLE: &str = "PressVoice Live — синхронный переводчик";
-const MODEL_LABEL: &str = "Gemini 3.5 Live Translate";
+const MODEL_LABEL: &str = "Gemini 4 Live Translate";
 /// (label, semitones the voice is lowered by before the model hears it)
 const DEEPER: [(&str, i32); 5] =
     [("выключена", 0), ("лёгкая", 2), ("средняя", 3), ("сильная", 4), ("максимальная", 6)];
